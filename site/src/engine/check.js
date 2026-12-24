@@ -4,7 +4,7 @@ const re = words => new RegExp(String.raw`(?<![\p{L}])(?:${words.join('|')})(?![
 const GROUPS = {
   dairy: {label: 'Dairy', ask: ['dairy', 'milk', 'lactose', 'cheese', 'casein', 'whey'],
     has: ['milk', 'buttermilk', 'butter', 'ghee', 'cream', 'creme fraiche', 'crème fraîche', 'half[- ]and[- ]half', 'cheeses?', 'mascarpone', 'parmesan', 'parmigiano(?:[- ]reggiano)?', 'pecorino', 'mozzarella', 'ricotta', 'feta', 'cheddar', 'gruy[eè]re', 'gouda', 'brie', 'paneer', 'halloumi', 'yogh?urt', 'curd', 'whey', 'casein', 'custard', 'ice cream', 'khoya', 'condensed milk'],
-    not: ['(?:coconut|almond|oat|soy|soya|rice|cashew|hemp|plant[- ]based|non[- ]dairy|dairy[- ]free) (?:milk|cream|butter|yogh?urt|cheese)', '(?:peanut|almond|cashew|nut|cocoa|shea|apple|sunflower|seed) butter', 'cream of tartar', 'butter (?:beans?|lettuce)', 'bean curd', 'milk thistle'],
+    not: ['(?:coconut|almond|oat|soy|soya|rice|cashew|hemp|pea|flax|nut|macadamia|hazelnut|plant|plant[- ]based|non[- ]dairy|dairy[- ]free) (?:milk|cream|butter|yogh?urt|cheese)', '(?:peanut|almond|cashew|nut|cocoa|shea|apple|sunflower|seed) butter', 'cream of tartar', 'butter (?:beans?|lettuce)', 'dairy[- ]free [\\p{L}]+(?: chocolate)?', 'bean curd', 'milk thistle'],
     may: ['chocolate', 'pesto', 'brioche', 'naan']},
   eggs: {label: 'Eggs', ask: ['eggs?'], has: ['eggs?', 'egg (?:yolks?|whites?)', 'mayonnaise', 'mayo', 'aioli', 'meringue', 'ladyfingers?', 'savoiardi', 'sponge cake', 'custard', 'hollandaise', 'brioche', 'egg noodles?'], not: ['egg[- ]free [\\p{L}]+', 'egg replacer', 'flax eggs?'], may: ['fresh pasta', 'tagliatelle', 'pappardelle', 'biscuits?', 'cake']},
   gluten: {label: 'Gluten', ask: ['gluten', 'wheat', 'flour', 'celiac', 'coeliac'],

@@ -1,5 +1,6 @@
 import {expect, test} from 'vitest';
 import {clean, handle} from '../../server/src/handle.js';
+import {MODELS} from '../src/engine/gemini.js';
 
 const SITE = 'https://yashvipatodi.github.io';
 const photo = {type: 'image/jpeg', data: '/9j/AAAA'};
@@ -37,4 +38,13 @@ test('a problem with the key never reaches the visitor', async () => {
   console.error = quiet;
   expect(res.status).toBe(502);
   expect(await res.text()).not.toMatch(/key/i);
+});
+
+test('when the first model is busy the second one answers', async () => {
+  const quiet = console.error;
+  console.error = () => {};
+  const tried = [];
+  const res = await handle(post({photo}), env(), async url => { tried.push(/models\/(.+):/.exec(url)[1]); return tried.length === 1 ? new Response('busy', {status: 503}) : Response.json({candidates: []}); });
+  console.error = quiet;
+  expect([res.status, tried]).toEqual([200, MODELS]);
 });

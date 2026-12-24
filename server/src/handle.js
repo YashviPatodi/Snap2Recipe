@@ -1,6 +1,7 @@
-import {endpoint, request} from '../../site/src/engine/gemini.js';
+import {MODELS, endpoint, request} from '../../site/src/engine/gemini.js';
 
 const BIGGEST = 4_000_000;
+const PATIENCE = 40_000;
 const DIETS = ['', 'vegetarian', 'vegan'];
 const say = (status, reason, headers) => Response.json({error: {message: reason, details: [{reason}]}}, {status, headers});
 const line = (value, most) => (value === undefined ? '' : typeof value === 'string' && value.length <= most ? value.replace(/\s+/g, ' ').trim() : null);
@@ -35,16 +36,17 @@ export async function handle(req, env, send = fetch) {
   if (!success) return say(429, 'SLOW_DOWN', cors);
   if (!(await env.TODAY.get(env.TODAY.idFromName('site')).take(Number(env.PER_DAY)))) return say(429, 'DAY_FULL', cors);
 
-  let answer;
-  try {
-    answer = await send(endpoint, {method: 'POST', headers: {'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY}, body: JSON.stringify(request(wishes))});
-  } catch {
-    return say(502, 'NO_ANSWER', cors);
+  const question = JSON.stringify(request(wishes));
+  for (const model of MODELS) {
+    try {
+      const answer = await send(endpoint(model), {method: 'POST', headers: {'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY}, body: question, signal: AbortSignal.timeout(PATIENCE)});
+      const said = await answer.text();
+      if (answer.ok) return new Response(said, {headers: {...cors, 'content-type': 'application/json', 'cache-control': 'no-store'}});
+      // The reason stays in the server's log: a visitor can do nothing about it.
+      console.error(model, answer.status, said.slice(0, 400));
+    } catch (error) {
+      console.error(model, String(error));
+    }
   }
-  if (!answer.ok) {
-    // The reason stays in the server's log: a visitor can do nothing about the key.
-    console.error('Gemini answered', answer.status, (await answer.text()).slice(0, 300));
-    return say(502, 'NO_ANSWER', cors);
-  }
-  return new Response(answer.body, {headers: {...cors, 'content-type': 'application/json', 'cache-control': 'no-store'}});
+  return say(502, 'NO_ANSWER', cors);
 }

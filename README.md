@@ -37,6 +37,6 @@ npm run dev
 npm test
 ```
 
-To run your own server: `cd server`, `npm install`, `npm run key`, `npm run deploy`, then put its address in [`links.js`](site/src/links.js).
+To run your own server: `cd server`, `npm install`, `npm run deploy`, `npm run key`, then put its address in [`links.js`](site/src/links.js).
 
 Built with React, [Astryx](https://github.com/meta/astryx), Vite, Cloudflare Workers and the Gemini API.

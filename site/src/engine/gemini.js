@@ -1,8 +1,9 @@
 // The question for Gemini, how it is sent, and how the answer is read. The server uses the same question.
 import {SERVER} from '../links.js';
 
-export const MODEL = 'gemini-3.8-flash';
-export const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
+/** The quick model first, then a larger one if it is busy. */
+export const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
+export const endpoint = model => `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
 const text = {type: 'STRING'};
 const list = {type: 'ARRAY', items: text};
@@ -43,7 +44,7 @@ export function request({photo, ...wishes}) {
   return {
     systemInstruction: {parts: [{text: SYSTEM}]},
     contents: [{role: 'user', parts: [{inlineData: {mimeType: photo.type, data: photo.data}}, {text: question(wishes)}]}],
-    generationConfig: {responseMimeType: 'application/json', responseSchema: SCHEMA},
+    generationConfig: {responseMimeType: 'application/json', responseSchema: SCHEMA, thinkingConfig: {thinkingLevel: 'low'}},
   };
 }
 
