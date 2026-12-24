@@ -4,7 +4,7 @@ import {REPO} from '../links.js';
 
 const FIXED = [
   ['It answers again', 'The Gemini model it called was switched off in November 2025. It now uses gemini-3.8-flash.'],
-  ['The key left the code', 'Each visitor uses their own, sent in a header instead of the web address.'],
+  ['The key left the page', 'It sat in the code where anyone could copy it. Now a small server holds it and asks Gemini for you.'],
   ['Diets are checked', 'The recipe used to be trusted as it came. Now the ingredients are read and wrong answers are sent back.'],
   ['Dropping a photo works', 'The page invited it, but the browser opened the file and lost your place.'],
 ];

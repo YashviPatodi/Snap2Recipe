@@ -1,4 +1,6 @@
-// Builds the question for Gemini, sends it with the visitor's own key, and makes sense of whatever comes back.
+// The question for Gemini, how it is sent, and how the answer is read. The server uses the same question.
+import {SERVER} from '../links.js';
+
 export const MODEL = 'gemini-3.8-flash';
 export const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
 
@@ -77,34 +79,32 @@ export function read(reply) {
 
 export function explain(status, body) {
   const reason = body?.error?.details?.find(d => d.reason)?.reason ?? '';
-  const message = body?.error?.message ?? '';
-  if (/API_KEY|key not valid/i.test(`${reason} ${message}`) || status === 401) return new Trouble('key', 'Google didn’t accept that key. Copy it again from AI Studio.');
-  if (status === 403) return new Trouble('key', 'That key isn’t allowed to use Gemini. Check its settings in AI Studio.');
-  if (status === 429) return new Trouble('quota', 'That key has reached its limit for now. Wait a minute, then try again.');
+  if (reason === 'SLOW_DOWN') return new Trouble('slow', 'That was a lot of photos at once. Wait a minute, then try again.');
+  if (status === 429) return new Trouble('quota', 'All of today’s photos have been used. Come back tomorrow, or open a saved dish.');
   if (status === 413) return new Trouble('size', 'That photo is too big to send. Try a smaller one.');
   if (status >= 500) return new Trouble('busy', 'Gemini is busy. Try again in a moment.');
-  return new Trouble('other', `Google answered with an error (${status}). ${message.slice(0, 160)}`.trim());
+  return new Trouble('other', 'The photo couldn’t be read. Try again.');
 }
 
 const WAIT = 90000;
 
-export async function ask({key, signal, ...wishes}, send = fetch) {
+/** Sends the photo and the wishes to the server, which holds the key and asks Gemini. */
+export async function ask({signal, photo, dish, diet, avoid, wrong}, send = fetch, server = SERVER) {
   const limit = AbortSignal.timeout(WAIT);
   let response;
   let body;
   try {
-    response = await send(endpoint, {
+    response = await send(server, {
       method: 'POST',
-      headers: {'content-type': 'application/json', 'x-goog-api-key': key.trim()},
-      body: JSON.stringify(request(wishes)),
+      headers: {'content-type': 'application/json'},
+      body: JSON.stringify({photo: {type: photo.type, data: photo.data}, dish, diet, avoid, wrong}),
       signal: signal ? AbortSignal.any([signal, limit]) : limit,
     });
     body = await response.json().catch(() => null);
-  } catch (error) {
+  } catch {
     if (signal?.aborted) throw new Trouble('stopped', 'Stopped.');
     if (limit.aborted) throw new Trouble('slow', 'No answer after 90 seconds. Try again.');
-    if (error instanceof TypeError && /header|ISO-8859|ByteString/i.test(error.message)) throw new Trouble('key', 'That key has characters a key can’t have. Copy it again.');
-    throw new Trouble('offline', 'Couldn’t reach Google. Check your connection, then try again.');
+    throw new Trouble('offline', 'Couldn’t reach the kitchen. Check your connection, then try again.');
   }
   if (!response.ok) throw explain(response.status, body);
   return read(body);

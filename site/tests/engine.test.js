@@ -3,7 +3,7 @@ import examples from '../src/examples.json';
 import {amount, byStep, compare, measure, parse, serves, wall} from '../src/engine/ingredient.js';
 import {allergensIn, conflicts, contains, wanted} from '../src/engine/check.js';
 import {clock, timers, titled} from '../src/engine/timers.js';
-import {MODEL, ask, explain, question, read, request} from '../src/engine/gemini.js';
+import {ask, explain, question, read, request} from '../src/engine/gemini.js';
 import {version} from '../src/engine/chef.js';
 
 const [tiramisu, spaghetti] = examples;
@@ -107,29 +107,29 @@ test('replies are cleaned up, and bad ones are named', () => {
   expect(read(wrap('```json\n' + JSON.stringify(good) + '\n```')).dish).toBe('Soup');
   const kind = reply => { try { read(reply); return 'fine'; } catch (e) { return e.kind; } };
   expect([wrap({isFood: false, dish: '', confidence: 0, alternatives: []}), wrap('{"dish":'), wrap('null'), {}, null, wrap({...good, recipe: null}), wrap(good, {finishReason: 'MAX_TOKENS'}), {promptFeedback: {blockReason: 'SAFETY'}}].map(kind)).toEqual(['notfood', 'garbled', 'garbled', 'garbled', 'garbled', 'garbled', 'cut', 'blocked']);
-  expect([[400, {error: {details: [{reason: 'API_KEY_INVALID'}]}}], [403, null], [429, null], [503, null], [404, {error: {message: 'gone'}}]].map(a => explain(...a).kind)).toEqual(['key', 'key', 'quota', 'busy', 'other']);
+  expect([[429, {error: {details: [{reason: 'SLOW_DOWN'}]}}], [429, null], [413, null], [503, null], [400, null]].map(a => explain(...a).kind)).toEqual(['slow', 'quota', 'size', 'busy', 'other']);
 });
 
-test('the key travels in a header, not the address', async () => {
+test('the page sends the photo and the wishes to the server, and holds no key', async () => {
   let seen;
-  await ask({photo, key: ' k1 '}, async (url, init) => { seen = {url, init}; return Response.json(wrap(good)); });
-  expect(seen.url).toContain(MODEL);
-  expect(seen.url).not.toContain('k1');
-  expect(seen.init.headers['x-goog-api-key']).toBe('k1');
-  await expect(ask({photo, key: 'k'}, async () => { throw new TypeError('Failed to fetch'); })).rejects.toMatchObject({kind: 'offline'});
+  await ask({photo, diet: 'vegan'}, async (url, init) => { seen = {url, init}; return Response.json(wrap(good)); }, 'https://s.test/');
+  expect(seen.url).toBe('https://s.test/');
+  expect(JSON.parse(seen.init.body)).toEqual({photo, diet: 'vegan'});
+  expect(Object.keys(seen.init.headers)).toEqual(['content-type']);
+  await expect(ask({photo}, async () => { throw new TypeError('Failed to fetch'); })).rejects.toMatchObject({kind: 'offline'});
   const stop = new AbortController();
   stop.abort();
-  await expect(ask({photo, key: 'k', signal: stop.signal}, async () => { throw new DOMException('x', 'AbortError'); })).rejects.toMatchObject({kind: 'stopped'});
+  await expect(ask({photo, signal: stop.signal}, async () => { throw new DOMException('x', 'AbortError'); })).rejects.toMatchObject({kind: 'stopped'});
 });
 
 test('an answer that breaks the rules is sent back once', async () => {
   const bad = {...good, recipe: {...good.recipe, ingredients: ['1 onion', '2 tbsp butter']}};
   const asked = [];
-  const reply = answers => async (_, init) => { asked.push(JSON.parse(init.body).contents[0].parts[1].text); return Response.json(wrap(answers.shift())); };
-  const wishes = {photo, key: 'k', dish: 'Soup', diet: 'vegan'};
+  const reply = answers => async (_, init) => { asked.push(JSON.parse(init.body).wrong); return Response.json(wrap(answers.shift())); };
+  const wishes = {photo, dish: 'Soup', diet: 'vegan'};
   const fixed = await version(wishes, undefined, reply([bad, good]));
   expect([fixed.recipe.ingredients, fixed.caught.map(c => c.word), asked.length]).toEqual([['1 onion'], ['butter'], 2]);
-  expect(asked[1]).toContain('2 tbsp butter');
+  expect(asked[1]).toEqual(['2 tbsp butter']);
   asked.length = 0;
   expect((await version(wishes, undefined, reply([good]))).caught).toEqual([]);
   expect(asked.length).toBe(1);

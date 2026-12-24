@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "snap2recipe",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "vars": {"SITES": "https://yashvipatodi.github.io", "PER_DAY": "300"},
+  // Each visitor gets 8 questions a minute.
+  "ratelimits": [{"name": "VISITOR", "namespace_id": "4201", "simple": {"limit": 8, "period": 60}}],
+  // Counts the whole site's questions for the day, so the key can't be run up.
+  "durable_objects": {"bindings": [{"name": "TODAY", "class_name": "Today"}]},
+  "migrations": [{"tag": "v1", "new_sqlite_classes": ["Today"]}]
+}

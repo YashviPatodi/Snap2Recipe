@@ -14,13 +14,14 @@ Take a photo of a dish. Snap2Recipe names it, writes the recipe, and swaps out w
 - **Scales the amounts.** `1 3/4 cups` for twice as many people becomes `3½ cups`.
 - **Cooks with you.** One step at a time, with what to have ready and timers taken from the text.
 
-The site opens with real saved answers from the demo. To read your own photo, paste a free key from [Google AI Studio](https://aistudio.google.com/apikey). It goes only to Google, and closing the tab forgets it.
+The Gemini key lives on a small Cloudflare Worker, never in the page. The Worker accepts a photo and a few choices, builds the question itself, and limits how much any one visitor can ask.
 
 ## The code
 
 | File | Job |
 | --- | --- |
-| [`gemini.js`](site/src/engine/gemini.js) | Builds the request, reads the reply, explains errors |
+| [`handle.js`](server/src/handle.js) | Holds the key, checks each request, asks Gemini |
+| [`gemini.js`](site/src/engine/gemini.js) | Builds the question and reads the reply |
 | [`check.js`](site/src/engine/check.js) | Finds ingredients that break a diet or an allergy |
 | [`chef.js`](site/src/engine/chef.js) | Sends a bad answer back once, naming what was wrong |
 | [`ingredient.js`](site/src/engine/ingredient.js) | Reads amounts, scales them, compares two versions |
@@ -36,4 +37,6 @@ npm run dev
 npm test
 ```
 
-Built with React, [Astryx](https://github.com/meta/astryx), Vite and the Gemini API.
+To run your own server: `cd server`, `npm install`, `npm run key`, `npm run deploy`, then put its address in [`links.js`](site/src/links.js).
+
+Built with React, [Astryx](https://github.com/meta/astryx), Vite, Cloudflare Workers and the Gemini API.

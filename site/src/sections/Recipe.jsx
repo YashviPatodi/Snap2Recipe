@@ -91,6 +91,12 @@ export default function Recipe({dishes, dish, version, times, onDish, onVersion,
   const has = useMemo(() => allergensIn(recipe.ingredients), [recipe]);
   const shown = has.includes(allergen) ? allergen : '';
   const heading = useRef(null);
+  const file = useRef(null);
+  const mural = useRef(null);
+  const busy = live.state === 'busy';
+  const {reading} = live;
+  // On a phone the photo sits below the button, so bring it into view while it is read.
+  useEffect(() => { if (reading) mural.current?.scrollIntoView({block: 'nearest'}); }, [reading]);
   useEffect(() => { if (live.landed) heading.current?.focus({preventScroll: true}); }, [live.landed]);
   useEffect(() => setCopied(''), [recipe, times]);
 
@@ -105,22 +111,30 @@ export default function Recipe({dishes, dish, version, times, onDish, onVersion,
         <div className="hero">
           <div className="say">
             <h1>What’s in that dish?</h1>
-            <p className="lede">Snap2Recipe names the food in a photo and writes the recipe. Then it swaps out whatever you don’t eat.</p>
-            <div className="picks" role="group" aria-label="Choose a photo">
+            <p className="lede">Add a photo. Get its name and a recipe, then swap out whatever you don’t eat.</p>
+            <div className="add">
+              <input ref={file} className="sr" type="file" accept="image/*" tabIndex={-1} aria-hidden="true" onChange={e => { const [f] = e.target.files; e.target.value = ''; if (f) live.read(f); }} />
+              <Button size="lg" variant="primary" label="Choose a photo" isLoading={busy} onClick={() => file.current.click()} />
+              {busy ? <Button size="lg" label="Stop" onClick={live.stop} /> : <span>or drop one anywhere</span>}
+            </div>
+            {live.error?.where === 'read' && <p className="trouble" role="alert">{live.error.message}</p>}
+            <p className="cap" id="picks">Or open one of these</p>
+            <div className="picks" role="group" aria-labelledby="picks">
               {dishes.map(d => (
                 <button type="button" key={d.id} aria-pressed={d.id === dish.id} onClick={() => onDish(d.id)}><img src={d.src} alt="" width="76" height="76" /><span>{d.dish}</span></button>
               ))}
-              <a className="add" href="#yours"><i aria-hidden="true">+</i><span>Your photo</span></a>
             </div>
           </div>
-          <figure className="mural">
-            <img src={dish.src} alt={`Photo of ${dish.dish}`} width="652" height="652" />
+          <figure className={`mural ${reading ? 'reading' : ''}`} ref={mural}>
+            <img src={reading || dish.src} alt={reading ? 'Your photo' : `Photo of ${dish.dish}`} width="652" height="652" />
+            {reading && <span className="glint" aria-hidden="true">{Array.from({length: 16}, (_, i) => <i key={i} style={{animationDelay: `${((i % 4) + Math.floor(i / 4)) * 0.14}s`}} />)}</span>}
             <figcaption>
-              <b>{dish.dish}</b>
+              {reading ? <b>Reading your photo…</b> : <><b>{dish.dish}</b>
               {dish.confidence !== null && <span>{percent(dish.confidence)} sure</span>}
-              {dish.alternatives.length > 0 && <span className="or">or {dish.alternatives.map(a => `${a.name}${a.confidence === null ? '' : ` ${percent(a.confidence)}`}`).join(', ')}</span>}
+              {dish.alternatives.length > 0 && <span className="or">or {dish.alternatives.map(a => `${a.name}${a.confidence === null ? '' : ` ${percent(a.confidence)}`}`).join(', ')}</span>}</>}
             </figcaption>
           </figure>
+          <p className="sr" role="status">{busy ? live.note : ''}</p>
         </div>
 
         <div className="title">
@@ -164,7 +178,7 @@ export default function Recipe({dishes, dish, version, times, onDish, onVersion,
           {gone.length > 0 && <p className="gone">Left out: {gone.map((g, i) => <span key={g.text}>{i > 0 && ', '}<s>{g.name}</s></span>)}</p>}
           <div className="copy"><Button variant="primary" label="Copy the shopping list" onClick={copy} /><span role="status">{copied}</span></div>
         </div>
-        {dish.live ? <Change key={dish.id} dish={dish} live={live} /> : <p className="by">Both recipes are Gemini’s own answers, saved from the demo recording. Allergens are read from the ingredient names, so check the packet too.</p>}
+        {dish.live ? <Change key={dish.id} dish={dish} live={live} /> : <p className="by">Gemini’s own answer, saved from the demo. Allergens are read from the ingredient names, so check the packet too.</p>}
       </div>
     </section>
   );

@@ -1,8 +1,9 @@
 import {defineConfig} from 'vite';
 import react from '@vitejs/plugin-react';
+import {SERVER} from './src/links.js';
 
-// The published page may only talk to itself and to Gemini, so a pasted key has nowhere else to go.
-const policy = "default-src 'self'; connect-src 'self' https://generativelanguage.googleapis.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'";
+// The published page may only talk to itself and to the recipe server.
+const policy = `default-src 'self'; connect-src 'self' ${new URL(SERVER).origin}; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'`;
 
 export default defineConfig({
   base: '/Snap2Recipe/',
