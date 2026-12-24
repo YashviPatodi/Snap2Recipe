@@ -39,8 +39,9 @@ test('amounts scale, and the size of a can does not', () => {
 
 test('comparing two versions finds what left and what arrived', () => {
   const vegan = compare(list(tiramisu, 0), list(tiramisu, 1));
-  expect(names(vegan.out)).toEqual(['large egg yolks', 'mascarpone cheese', 'heavy cream']);
-  expect(names(vegan.in)).toEqual(['raw cashews', 'full-fat coconut cream', 'unsweetened plant-based milk', 'fresh lemon juice']);
+  expect(names(vegan.out)).toEqual(['large egg yolks', 'mascarpone cheese', 'heavy cream', 'coffee liqueur or dark rum', 'ladyfingers']);
+  expect(names(vegan.in)).toEqual(['raw cashews', 'full-fat coconut cream', 'unsweetened plant-based milk', 'fresh lemon juice', 'vegan coffee liqueur or dark rum', 'vegan ladyfingers or vegan sponge cake/biscuits']);
+  expect(names(compare(['1/2 cup yogurt', '1 onion'], ['1/2 cup plain plant-based yogurt', '1 onion']).in)).toEqual(['plain plant-based yogurt']);
   const pepper = compare(list(spaghetti, 0), list(spaghetti, 1));
   expect(names(pepper.out)).toEqual(['crushed tomatoes', 'red pepper flakes', 'sugar', 'Parmesan cheese']);
   expect(names(pepper.in)).toContain('large roasted red bell peppers');
@@ -141,7 +142,7 @@ test('the wall keeps what stays in place and gives new ingredients the empty til
   const [first, vegan] = [wall(a, a), wall(a, b)];
   expect(vegan).toHaveLength(10);
   expect(vegan.every(Boolean)).toBe(true);
-  expect(vegan.filter(t => t.isNew)).toHaveLength(4);
+  expect(vegan.filter(t => t.isNew)).toHaveLength(6);
   vegan.forEach((t, i) => { if (!t.isNew) expect(first[i].item.name.split(' ').at(-1)).toBeTruthy(); });
   expect(new Set(vegan.map(t => t.item.text)).size).toBe(10);
   expect(wall(b, a).filter(Boolean)).toHaveLength(9);

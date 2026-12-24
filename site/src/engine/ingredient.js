@@ -98,14 +98,18 @@ export function cores(name) {
 const inside = (a, b) => [...a].every(w => b.has(w));
 const alike = (a, b) => cores(a).some(x => cores(b).some(y => (x.size === y.size ? inside(x, y) : inside(x, y) || inside(y, x)) && Math.abs(x.size - y.size) <= 1));
 
+// Plant-based yogurt instead of yogurt is a swap, not the same thing twice.
+const SWAP = /(?<!\p{L})(?:vegan|vegetarian|plant[- ]based|(?:dairy|egg|gluten)[- ]free)(?!\p{L})/iu;
+const sameKind = (a, b) => SWAP.test(a) === SWAP.test(b);
+
 /** Which ingredients left, which arrived, and which stayed. */
 export function compare(before, after) {
   const old = before.map(parse);
   const now = after.map(parse);
   const used = new Set();
   const kept = now.map(item => {
-    const exact = old.findIndex((o, i) => !used.has(i) && cores(o.name).some(x => cores(item.name).some(y => x.size === y.size && inside(x, y))));
-    const at = exact >= 0 ? exact : old.findIndex((o, i) => !used.has(i) && alike(o.name, item.name));
+    const exact = old.findIndex((o, i) => !used.has(i) && sameKind(o.name, item.name) && cores(o.name).some(x => cores(item.name).some(y => x.size === y.size && inside(x, y))));
+    const at = exact >= 0 ? exact : old.findIndex((o, i) => !used.has(i) && sameKind(o.name, item.name) && alike(o.name, item.name));
     if (at >= 0) used.add(at);
     return at;
   });
