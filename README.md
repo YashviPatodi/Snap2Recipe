@@ -1,43 +1,39 @@
-# Snap2Recipe – Image-to-Recipe Finder
+# Snap2Recipe
 
-**Snap2Recipe** is an AI-powered application that transforms food images into complete, structured recipes. Built with a modern, responsive frontend and powered by advanced computer vision and generative AI models, it demonstrates how data-driven systems can be applied in real-world scenarios to deliver intelligent, user-centric solutions.
+Take a photo of a dish. Snap2Recipe names it, writes the recipe, and swaps out whatever you don't eat.
 
-## Demo Video
-[![Watch the demo](Snap2Recipe.png)](Snap2Recipe%20Video.mp4)
+**[Try it live](https://yashvipatodi.github.io/Snap2Recipe/)** · [Watch the demo](Snap2Recipe%20Video.mp4)
 
-## How it Works
+[![The Snap2Recipe site](site/preview.png)](https://yashvipatodi.github.io/Snap2Recipe/)
 
-* Upload a food image to identify the dish with AI assistance
-* Generate a structured recipe with title, summary, cook time, servings, ingredients, and step-by-step instructions
-* View confidence scores and alternative predictions for reliability and transparency
-* Customize recipes to fit dietary needs (vegetarian, vegan, or allergy-safe)
-* Intuitive, responsive design with TailwindCSS and Google Fonts
-* Integrated loading animations and scrollable recipe views for improved usability
+## What it does
 
+- **Reads the photo.** Gemini returns the dish, how sure it is, other dishes it could be, and a full recipe, all in a fixed JSON shape.
+- **Changes the recipe.** Ask for vegetarian, vegan, or anything you want left out.
+- **Checks the answer.** Code reads every ingredient that comes back, for diets and nine common allergens. If something slipped through, the recipe is sent back and rewritten.
+- **Scales the amounts.** `1 3/4 cups` for twice as many people becomes `3½ cups`.
+- **Cooks with you.** One step at a time, with what to have ready and timers taken from the text.
 
-## Tech Stack
+The site opens with real saved answers from the demo. To read your own photo, paste a free key from [Google AI Studio](https://aistudio.google.com/apikey). It goes only to Google, and closing the tab forgets it.
 
-* **Frontend:** HTML, TailwindCSS, JavaScript
-* **AI/ML API:** Google Gemini API (Vision + Text generation)
-* **Hosting:** Deployable via GitHub Pages, Vercel, or Netlify
-* * **Fonts & Icons:** Google Fonts (Spline Sans), Material Symbols
+## The code
 
+| File | Job |
+| --- | --- |
+| [`gemini.js`](site/src/engine/gemini.js) | Builds the request, reads the reply, explains errors |
+| [`check.js`](site/src/engine/check.js) | Finds ingredients that break a diet or an allergy |
+| [`chef.js`](site/src/engine/chef.js) | Sends a bad answer back once, naming what was wrong |
+| [`ingredient.js`](site/src/engine/ingredient.js) | Reads amounts, scales them, compares two versions |
+| [`timers.js`](site/src/engine/timers.js) | Finds cooking times in the steps |
+| [`snap2recipe.html`](snap2recipe.html) | The original one-file app |
 
-## How It Works
+## Run it
 
-1. A user uploads an image of a dish.
-2. The system processes the image using **Gemini’s multimodal AI** to detect the food item.
-3. AI generates predictions with a confidence score and alternative possibilities.
-4. A detailed recipe is returned, including structured fields (ingredients, instructions, cook time, servings).
-5. The recipe can be further refined based on dietary requirements.
+```bash
+cd site
+npm install
+npm run dev
+npm test
+```
 
-
-## Features
-
-* Showcases **computer vision** for image classification and **natural language generation** for structured outputs.
-* Highlights model reliability through confidence scoring and alternative predictions.
-* Can be used into **dietary recommendation systems** for personalized nutrition.
-* Useful for recipe platforms, cooking apps, or health startups targeting customized meal planning.
-* A practical case study for understanding **multimodal AI applications**.
-
-
+Built with React, [Astryx](https://github.com/meta/astryx), Vite and the Gemini API.

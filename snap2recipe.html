@@ -59,7 +59,14 @@ body {
         </div>
 
 
-        <div class="p-8 rounded-2xl border-2 border-dashed border-gray-300 hover:border-yellow-400 transition-colors">
+        <div class="text-left">
+            <label for="keyInput" class="font-semibold text-gray-700">Your Gemini API key</label>
+            <input type="password" id="keyInput" autocomplete="off" spellcheck="false" placeholder="Paste your key"
+                   class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-yellow-300 focus:ring focus:ring-yellow-200 focus:ring-opacity-50"/>
+            <p class="mt-1 text-sm text-gray-600">Free from <a class="underline" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>. It is sent only to Google and forgotten when you close this page.</p>
+        </div>
+
+        <div id="dropZone" class="p-8 rounded-2xl border-2 border-dashed border-gray-300 hover:border-yellow-400 transition-colors">
             <input type="file" id="imageInput" accept="image/*" class="hidden"/>
             <button onclick="document.getElementById('imageInput').click()" 
                 id="uploadButton"
@@ -86,7 +93,7 @@ body {
             <div id="recipeCard" class="bg-white shadow-xl p-6 rounded-3xl border border-gray-200 text-left">
                 <div class="flex flex-col md:flex-row gap-6">
                     <div class="md:w-1/3 flex-shrink-0">
-                        <img id="dishImage" src="https://placehold.co/300x200/e5e7eb/6b7280?text=Upload+Food+Image" class="w-full h-auto object-cover rounded-xl shadow-md"/>
+                        <img id="dishImage" alt="Your photo" class="w-full h-auto object-cover rounded-xl shadow-md"/>
                     </div>
                     <div class="md:w-2/3 space-y-4">
                         <h4 id="recipeTitle" class="text-2xl font-bold"></h4>
@@ -121,6 +128,7 @@ body {
                     </label>
                 </div>
                 <div class="mt-4">
+                    <label for="allergiesInput" class="sr-only">Allergies</label>
                     <input type="text" id="allergiesInput" placeholder="List allergies (e.g., peanuts, gluten, dairy)"
                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-yellow-300 focus:ring focus:ring-yellow-200 focus:ring-opacity-50"/>
                 </div>
@@ -167,9 +175,12 @@ body {
     const customRecipeSection = document.getElementById("custom-recipe-section");
     const generateCustomRecipeBtn = document.getElementById("generateCustomRecipeBtn");
 
-    const apiKey = "abcd1234"; // API key
+    const keyInput = document.getElementById("keyInput");
+    const dropZone = document.getElementById("dropZone");
+    const MODEL = "gemini-3.8-flash";
+    const READY = "Drag and drop your image here or click Upload.";
     let originalDishName = "";
-    let originalImageData = null;
+    let originalImage = null; // {mimeType, data} of the photo on screen
 
     function updateRecipeUI(recipeData) {
         recipeTitle.innerText = recipeData.title || "No recipe found";
@@ -206,242 +217,134 @@ body {
         }
     }
 
-    
-    imageInput.addEventListener("change", async function() {
-        const file = this.files[0];
-        if (!file) return;
 
-        
-        resultsContainer.classList.add("hidden");
-        errorMessage.classList.add("hidden");
-        loading.classList.remove("hidden");
-        uploadStatus.innerText = "Analyzing image...";
-        uploadButton.disabled = true;
-        customRecipeSection.classList.add("hidden");
-
-        const reader = new FileReader();
-        reader.onloadend = async function() {
-            const base64Data = reader.result.split(',')[1];
-            dishImage.src = reader.result;
-            originalImageData = base64Data; 
-
-            const apiUrl = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=" + apiKey;
-
-            let userQuery = "Identify the food item and provide a detailed, easy-to-follow recipe. The recipe should include a 'title', 'summary', 'cookTime' in minutes, 'servings', a list of 'ingredients' as strings, and a list of 'instructions' as strings for each step.";
-            const systemPrompt = "You are a world-class culinary expert. Your task is to identify the food item in the image and provide a detailed, easy-to-follow recipe for it. The response must be a single, valid JSON object with the following schema.";
-
-            const payload = {
-                contents: [
-                    {
-                        role: "user",
-                        parts: [
-                            { text: userQuery },
-                            {
-                                inlineData: {
-                                    mimeType: file.type,
-                                    data: base64Data
-                                }
-                            }
-                        ]
-                    }
-                ],
-                generationConfig: {
-                    responseMimeType: "application/json",
-                    responseSchema: {
-                        type: "OBJECT",
-                        properties: {
-                            "dish": { "type": "STRING" },
-                            "confidence": { "type": "NUMBER" },
-                            "alternatives": { 
-                                "type": "ARRAY",
-                                "items": {
-                                    "type": "OBJECT",
-                                    "properties": {
-                                        "name": { "type": "STRING" },
-                                        "confidence": { "type": "NUMBER" }
-                                    }
-                                }
-                            },
-                            "recipe": {
-                                "type": "OBJECT",
-                                "properties": {
-                                    "title": { "type": "STRING" },
-                                    "summary": { "type": "STRING" },
-                                    "cookTime": { "type": "STRING" },
-                                    "servings": { "type": "STRING" },
-                                    "ingredients": {
-                                        "type": "ARRAY",
-                                        "items": { "type": "STRING" }
-                                    },
-                                    "instructions": {
-                                        "type": "ARRAY",
-                                        "items": { "type": "STRING" }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                },
-                systemInstruction: {
-                    parts: [{ text: systemPrompt }]
-                }
-            };
-
-            try {
-                const response = await fetch(apiUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                
-                if (!response.ok) {
-                    throw new Error(`API call failed with status: ${response.status}`);
-                }
-
-                const result = await response.json();
-                const jsonContent = result.candidates?.[0]?.content?.parts?.[0]?.text;
-                
-                if (!jsonContent) {
-                    throw new Error("API response was empty or malformed.");
-                }
-
-                const data = JSON.parse(jsonContent);
-
-                originalDishName = data.dish;
-                
-                updateRecipeUI(data.recipe);
-
-                dishTitle.innerText = data.dish || "Unknown Dish";
-                confidenceScore.innerText = data.confidence ? `Confidence: ${(data.confidence * 100).toFixed(1)}%` : "";
-                alternativesList.innerText = (data.alternatives || []).length > 0 ? "Other guesses: " + (data.alternatives || []).map(a => `${a.name} (${(a.confidence * 100).toFixed(0)}%)`).join(", ") : "";
-                
-                resultsContainer.classList.remove("hidden");
-                customRecipeSection.classList.remove("hidden");
-
-            } catch (err) {
-                console.error("Error processing request:", err);
-                errorText.innerText = err.message || "An unexpected error occurred. Please try again.";
-                errorMessage.classList.remove("hidden");
-            } finally {
-                loading.classList.add("hidden");
-                uploadStatus.innerText = "Drag and drop your image here or click Upload.";
-                uploadButton.disabled = false;
-            }
-        };
-
-        reader.readAsDataURL(file);
-    });
-
-    generateCustomRecipeBtn.addEventListener("click", async function() {
-        if (!originalDishName || !originalImageData) {
-            errorText.innerText = "Please upload an image first to get a base recipe.";
-            errorMessage.classList.remove("hidden");
-            return;
-        }
-
-   
-        errorMessage.classList.add("hidden");
-        loading.classList.remove("hidden");
-        generateCustomRecipeBtn.disabled = true;
-        uploadButton.disabled = true;
-        
-        const apiUrl = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=" + apiKey;
-
-        let userQuery = `Based on the dish, "${originalDishName}", please provide a new recipe. The recipe should be in the same JSON format as before, with a title, summary, cookTime, servings, ingredients list, and instructions.`;
-        const systemPrompt = "You are a world-class culinary expert. Your task is to identify the food item in the image and provide a detailed, easy-to-follow recipe for it. The response must be a single, valid JSON object with the following schema.";
-
-        const isVegetarian = vegetarianOption.checked;
-        const isVegan = veganOption.checked;
-        const allergies = allergiesInput.value.trim();
-
-        if (isVegan) {
-            userQuery += " Ensure the recipe is 100% VEGAN (no meat, poultry, fish, eggs, or dairy).";
-        } else if (isVegetarian) {
-            userQuery += " Ensure the recipe is 100% VEGETARIAN (no meat, poultry, or fish).";
-        }
-        
-        if (allergies) {
-            userQuery += ` Ensure the recipe is completely free of the following allergens: ${allergies}.`;
-        }
-
-        const payload = {
-            contents: [
-                {
-                    role: "user",
-                    parts: [
-                        { text: userQuery },
-                        {
-                            inlineData: {
-                                mimeType: "image/jpeg", // Assume a common image type for the stored data
-                                data: originalImageData
-                            }
-                        }
-                    ]
-                }
-            ],
-            generationConfig: {
-                responseMimeType: "application/json",
-                responseSchema: {
-                    type: "OBJECT",
-                    properties: {
-                        "dish": { "type": "STRING" },
-                        "recipe": {
-                            "type": "OBJECT",
-                            "properties": {
-                                "title": { "type": "STRING" },
-                                "summary": { "type": "STRING" },
-                                "cookTime": { "type": "STRING" },
-                                "servings": { "type": "STRING" },
-                                "ingredients": {
-                                    "type": "ARRAY",
-                                    "items": { "type": "STRING" }
-                                },
-                                "instructions": {
-                                    "type": "ARRAY",
-                                    "items": { "type": "STRING" }
-                                }
-                            }
-                        }
-                    }
-                }
+    const STRING = { type: "STRING" };
+    const STRINGS = { type: "ARRAY", items: STRING };
+    const RECIPE = {
+        type: "OBJECT",
+        properties: { title: STRING, summary: STRING, cookTime: STRING, servings: STRING, ingredients: STRINGS, instructions: STRINGS },
+        required: ["title", "summary", "cookTime", "servings", "ingredients", "instructions"]
+    };
+    const SCHEMA = {
+        type: "OBJECT",
+        properties: {
+            isFood: { type: "BOOLEAN" },
+            dish: STRING,
+            confidence: { type: "NUMBER" },
+            alternatives: {
+                type: "ARRAY",
+                items: { type: "OBJECT", properties: { name: STRING, confidence: { type: "NUMBER" } }, required: ["name", "confidence"] }
             },
-            systemInstruction: {
-                parts: [{ text: systemPrompt }]
-            }
-        };
+            recipe: RECIPE
+        },
+        required: ["isFood", "dish", "confidence", "alternatives"]
+    };
+    const SYSTEM_PROMPT = "You are a world-class culinary expert. Identify the food in the image and provide a detailed, easy-to-follow recipe for it. Answer only with JSON that fits the schema.";
 
+    // Sends the photo and a question to Gemini, and returns its answer as an object.
+    async function askGemini(question) {
+        const key = keyInput.value.trim();
+        if (!key) throw new Error("Paste your Gemini API key first.");
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+            body: JSON.stringify({
+                contents: [{ role: "user", parts: [{ inlineData: originalImage }, { text: question }] }],
+                generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMA },
+                systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] }
+            })
+        });
+        const result = await response.json().catch(() => null);
+        if (!response.ok) {
+            if (response.status === 429) throw new Error("This key has reached its limit for now. Wait a minute and try again.");
+            if (response.status >= 500) throw new Error("Gemini is busy. Try again in a moment.");
+            throw new Error(result?.error?.message || `Google answered with an error (${response.status}).`);
+        }
+        const text = (result?.candidates?.[0]?.content?.parts || []).map(part => part.text || "").join("");
+        let data;
+        try { data = JSON.parse(text); } catch { throw new Error("Gemini did not send back a recipe. Please try again."); }
+        if (data.isFood === false) throw new Error("There does not seem to be any food in that image.");
+        if (!data.recipe?.ingredients?.length || !data.recipe?.instructions?.length) throw new Error("The recipe came back incomplete. Please try again.");
+        return data;
+    }
+
+    const percent = value => `${Math.round(value > 1 ? value : value * 100)}%`;
+
+    // Shows the spinner while a question is out, and any error after it.
+    async function busy(work) {
+        errorMessage.classList.add("hidden");
+        loading.classList.remove("hidden");
+        loading.scrollIntoView({ block: "center" });
+        uploadButton.disabled = generateCustomRecipeBtn.disabled = true;
         try {
-            const response = await fetch(apiUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
-            
-            if (!response.ok) {
-                throw new Error(`API call failed with status: ${response.status}`);
-            }
-
-            const result = await response.json();
-            const jsonContent = result.candidates?.[0]?.content?.parts?.[0]?.text;
-
-            if (!jsonContent) {
-                throw new Error("API response was empty or malformed.");
-            }
-
-            const data = JSON.parse(jsonContent);
-            updateRecipeUI(data.recipe);
-            dishTitle.innerText = data.dish || "Unknown Dish";
-
+            await work();
         } catch (err) {
-            console.error("Error processing custom recipe request:", err);
-            errorText.innerText = err.message || "An unexpected error occurred. Please try again with different preferences.";
+            console.error(err);
+            errorText.innerText = err instanceof TypeError ? "Could not reach Google. Check your connection and try again." : err.message;
             errorMessage.classList.remove("hidden");
         } finally {
             loading.classList.add("hidden");
-            generateCustomRecipeBtn.disabled = false;
-            uploadButton.disabled = false;
+            uploadStatus.innerText = READY;
+            uploadButton.disabled = generateCustomRecipeBtn.disabled = false;
         }
+    }
+
+    const readFile = file => new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error("That file could not be read."));
+        reader.readAsDataURL(file);
     });
+
+    function useImage(file) {
+        if (!file || uploadButton.disabled) return;
+        busy(async () => {
+            if (!file.type.startsWith("image/")) throw new Error("That is not an image. Choose a JPG, PNG or WebP photo.");
+            if (file.size > 14 * 1024 * 1024) throw new Error("That image is too large. Choose one under 14 MB.");
+            if (!keyInput.value.trim()) { keyInput.focus(); throw new Error("Paste your Gemini API key first."); }
+            uploadStatus.innerText = "Analyzing image...";
+            resultsContainer.classList.add("hidden");
+            const url = await readFile(file);
+            originalImage = { mimeType: file.type, data: url.split(",")[1] };
+            dishImage.src = url;
+            const data = await askGemini("Identify the food item, with your confidence from 0 to 1 and up to three alternatives, and provide a detailed, easy-to-follow recipe. If the image shows no food, set isFood to false and leave the recipe out.");
+            originalDishName = data.dish;
+            vegetarianOption.checked = veganOption.checked = false;
+            allergiesInput.value = "";
+            dishTitle.innerText = data.dish;
+            confidenceScore.innerText = data.confidence ? `Confidence: ${percent(data.confidence)}` : "";
+            const others = data.alternatives || [];
+            alternativesList.innerText = others.length ? "Other guesses: " + others.map(a => `${a.name} (${percent(a.confidence)})`).join(", ") : "";
+            updateRecipeUI(data.recipe);
+            resultsContainer.classList.remove("hidden");
+            customRecipeSection.classList.remove("hidden");
+        });
+    }
+
+    imageInput.addEventListener("change", function() {
+        const file = this.files[0];
+        this.value = ""; // So that choosing the same file again works
+        useImage(file);
+    });
+
+    // Without these, dropping a photo makes the browser leave the page and open it.
+    ["dragover", "drop"].forEach(type => window.addEventListener(type, event => event.preventDefault()));
+    dropZone.addEventListener("dragover", () => dropZone.classList.add("border-yellow-400"));
+    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("border-yellow-400"));
+    dropZone.addEventListener("drop", event => {
+        dropZone.classList.remove("border-yellow-400");
+        useImage(event.dataTransfer.files[0]);
+    });
+
+    generateCustomRecipeBtn.addEventListener("click", () => busy(async () => {
+        let question = `The dish in the image is "${originalDishName}". Write a new version of its recipe.`;
+        if (veganOption.checked) question += " Ensure the recipe is 100% VEGAN (no meat, poultry, fish, eggs, dairy or honey).";
+        else if (vegetarianOption.checked) question += " Ensure the recipe is 100% VEGETARIAN (no meat, poultry, fish or gelatine).";
+        const allergies = allergiesInput.value.trim();
+        if (allergies) question += ` Ensure the recipe is completely free of the following allergens: ${allergies}.`;
+        updateRecipeUI((await askGemini(question)).recipe);
+        recipeCard.scrollIntoView({ block: "start" });
+    }));
 
     // Handle mutual exclusion for dietary checkboxes
     vegetarianOption.addEventListener("change", function() {
