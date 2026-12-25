@@ -11,7 +11,7 @@ import {REPO} from './links.js';
 import Recipe from './sections/Recipe.jsx';
 import Method from './sections/Method.jsx';
 import Check from './sections/Check.jsx';
-import Repairs, {Footer} from './sections/Repairs.jsx';
+import {Footer} from './sections/Footer.jsx';
 import {Tray} from './sections/Timers.jsx';
 
 const base = import.meta.env.BASE_URL;
@@ -108,7 +108,6 @@ export default function App() {
       <TopNavItem label="Ingredients" href="#recipe" />
       <TopNavItem label="Cook it" href="#method" />
       <TopNavItem label="The check" href="#check" />
-      <TopNavItem label="What I fixed" href="#repairs" />
     </TopNav>
   );
   return (
@@ -118,7 +117,6 @@ export default function App() {
           onDish={id => setChosen({id, version: 0, times: 1})} onVersion={v => setChosen(c => ({...c, version: v}))} onTimes={times => setChosen(c => ({...c, times}))} />
         <Method {...shared} kitchen={kitchen} />
         <Check />
-        <Repairs />
       </AppShell>
       <Footer />
       <Tray kitchen={kitchen} />

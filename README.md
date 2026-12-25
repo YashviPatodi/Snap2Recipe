@@ -16,6 +16,13 @@ Take a photo of a dish. Snap2Recipe names it, writes the recipe, and swaps out w
 
 The Gemini key lives on a small Cloudflare Worker, never in the page. The Worker accepts a photo and a few choices, builds the question itself, and limits how much any one visitor can ask.
 
+## What changed from the first version
+
+- **It answers again.** The Gemini model it called was switched off in November 2025. It now uses a current one, with a second standing by when the first is busy.
+- **The key left the page.** It used to sit in the code, where anyone could copy it.
+- **Diets are checked.** The recipe used to be trusted as it came.
+- **Dropping a photo works.** The browser used to open the file and lose your place.
+
 ## The code
 
 | File | Job |
